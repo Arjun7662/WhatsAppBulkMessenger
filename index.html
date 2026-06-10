@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WhatsApp Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --green: #25D366;
+    --green-dark: #128C7E;
+    --green-light: #dcf8c6;
+    --bg: #f0f2f5;
+    --surface: #ffffff;
+    --surface2: #f7f8fa;
+    --border: #e5e7eb;
+    --text: #111827;
+    --text2: #6b7280;
+    --text3: #9ca3af;
+    --danger: #ef4444;
+    --danger-bg: #fef2f2;
+    --amber: #f59e0b;
+    --amber-bg: #fffbeb;
+    --success-bg: #f0fdf4;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Top bar ── */
+  .topbar {
+    background: var(--green-dark);
+    color: #fff;
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 10px; }
+  .topbar-logo { width: 32px; height: 32px; }
+  .topbar h1 { font-size: 17px; font-weight: 600; letter-spacing: -0.2px; }
+  .browser-pill {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 999px;
+    font-size: 13px; font-weight: 500;
+    border: 1px solid rgba(255,255,255,0.3);
+    cursor: pointer; transition: background 0.15s;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+  }
+  .browser-pill:hover { background: rgba(255,255,255,0.2); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #fbbf24; }
+  .dot.on { background: #4ade80; }
+
+  /* ── Layout ── */
+  .layout { display: flex; flex: 1; gap: 0; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 220px; min-width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 16px 0;
+    display: flex; flex-direction: column;
+  }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px; font-size: 14px; font-weight: 500;
+    color: var(--text2); cursor: pointer;
+    transition: all 0.12s; border-left: 3px solid transparent;
+  }
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { color: var(--green-dark); background: #f0fdf4; border-left-color: var(--green); }
+  .nav-item svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .nav-badge {
+    margin-left: auto; background: var(--amber-bg); color: var(--amber);
+    font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px;
+  }
+  .nav-badge.green { background: var(--success-bg); color: var(--green-dark); }
+
+  /* ── Main ── */
+  .main { flex: 1; padding: 24px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; }
+
+  /* ── Stats row ── */
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .stat {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow);
+  }
+  .stat .lbl { font-size: 12px; color: var(--text3); margin-bottom: 4px; }
+  .stat .val { font-size: 26px; font-weight: 600; }
+  .val.green { color: var(--green-dark); }
+  .val.red { color: var(--danger); }
+  .val.amber { color: var(--amber); }
+
+  /* ── Card ── */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden;
+  }
+  .card-header {
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .card-header h2 { font-size: 15px; font-weight: 600; }
+  .card-body { padding: 20px; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 16px; border-radius: var(--radius); font-size: 13px; font-weight: 500;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text); cursor: pointer; transition: all 0.13s;
+    font-family: inherit;
+  }
+  .btn:hover { background: var(--surface2); border-color: #d1d5db; }
+  .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn.primary:hover { background: #1ebe59; }
+  .btn.primary:disabled { background: #9ca3af; border-color: #9ca3af; cursor: not-allowed; }
+  .btn.danger { background: var(--danger-bg); border-color: #fca5a5; color: var(--danger); }
+  .btn.danger:hover { background: #fee2e2; }
+  .btn.sm { padding: 5px 10px; font-size: 12px; }
+  .btn.icon { padding: 6px; width: 30px; height: 30px; justify-content: center; }
+
+  /* ── Table ── */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+  td { padding: 11px 14px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--surface2); }
+
+  /* ── Status badge ── */
+  .badge {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 600;
+  }
+  .badge.sent { background: var(--success-bg); color: #15803d; }
+  .badge.failed { background: var(--danger-bg); color: var(--danger); }
+  .badge.pending { background: var(--amber-bg); color: #b45309; }
+
+  /* ── Template ── */
+  textarea {
+    width: 100%; min-height: 90px; resize: vertical;
+    font-size: 14px; font-family: inherit;
+    padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius);
+    color: var(--text); background: var(--surface);
+    line-height: 1.6; transition: border 0.15s;
+  }
+  textarea:focus { outline: none; border-color: var(--green); }
+  .chip {
+    display: inline-block; padding: 3px 10px; border-radius: 999px;
+    font-size: 12px; font-weight: 500; cursor: pointer;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text2);
+    transition: all 0.12s;
+  }
+  .chip:hover { background: #f0fdf4; border-color: var(--green); color: var(--green-dark); }
+
+  /* ── WhatsApp preview ── */
+  .wa-preview {
+    background: #e5ddd5 url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c0b9b0' fill-opacity='0.3'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    border-radius: var(--radius); padding: 20px; display: flex; justify-content: flex-end;
+  }
+  .bubble {
+    background: #fff; border-radius: 12px 12px 0 12px;
+    padding: 10px 14px; font-size: 14px; line-height: 1.5;
+    max-width: 280px; box-shadow: 0 1px 2px rgba(0,0,0,0.13);
+    position: relative; color: #111;
+  }
+  .bubble::after {
+    content: ''; position: absolute; bottom: 0; right: -8px;
+    border: 8px solid transparent; border-bottom-color: #fff; border-right: none;
+  }
+  .bubble-time { font-size: 11px; color: #999; text-align: right; margin-top: 4px; }
+
+  /* ── Progress ── */
+  .progress-bar { height: 8px; background: var(--surface2); border-radius: 999px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--green); border-radius: 999px; transition: width 0.5s; }
+
+  /* ── Logs ── */
+  .log { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .log:last-child { border-bottom: none; }
+  .log-time { color: var(--text3); white-space: nowrap; font-family: 'DM Mono', monospace; font-size: 12px; padding-top: 1px; }
+  .log-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+  .log-dot.success { background: var(--green); }
+  .log-dot.error { background: var(--danger); }
+  .log-dot.info { background: var(--text3); }
+  .log-msg { color: var(--text); line-height: 1.5; }
+
+  /* ── Modal ── */
+  .overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4); z-index: 200;
+    align-items: center; justify-content: center;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: var(--radius-lg);
+    padding: 24px; width: 400px; max-width: 95vw; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; font-weight: 500; color: var(--text2); margin-bottom: 5px; }
+  .field input {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+    border-radius: var(--radius); font-size: 14px; font-family: inherit;
+    background: var(--surface); color: var(--text);
+  }
+  .field input:focus { outline: none; border-color: var(--green); }
+  .modal-btns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+  /* ── CSV import textarea ── */
+  .import-area { min-height: 120px; font-family: 'DM Mono', monospace; font-size: 13px; }
+
+  /* ── Tab hidden ── */
+  .tab-panel { display: none; flex-direction: column; gap: 20px; }
+  .tab-panel.active { display: flex; }
+
+  /* ── Sending spinner ── */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { animation: spin 0.9s linear infinite; display: inline-block; }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .sidebar { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <svg class="topbar-logo" viewBox="0 0 32 32" fill="none">
+      <circle cx="16" cy="16" r="16" fill="white"/>
+      <path d="M16 5C9.925 5 5 9.925 5 16c0 1.9.49 3.69 1.35 5.25L5 27l5.9-1.325A10.93 10.93 0 0016 27c6.075 0 11-4.925 11-11S22.075 5 16 5z" fill="#25D366"/>
+      <path d="M21.5 18.9c-.3-.15-1.75-.86-2.02-.96-.27-.1-.47-.15-.66.15-.2.3-.76.96-.93 1.16-.17.2-.34.22-.63.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.04-.17-.3-.02-.46.13-.61.13-.13.3-.34.44-.51.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.66-1.6-.91-2.18-.24-.57-.48-.5-.66-.5h-.56c-.2 0-.52.07-.79.37-.27.3-1.03 1.01-1.03 2.46s1.06 2.86 1.2 3.06c.15.2 2.07 3.17 5.03 4.44.7.3 1.25.48 1.68.61.7.22 1.35.19 1.86.12.57-.08 1.75-.71 2-1.4.25-.68.25-1.27.17-1.4-.07-.12-.27-.19-.56-.34z" fill="white"/>
+    </svg>
+    <h1>WhatsApp Bot</h1>
+  </div>
+  <button class="browser-pill" id="browser-btn" onclick="startBrowser()">
+    <span class="dot" id="browser-dot"></span>
+    <span id="browser-label">Start Browser</span>
+  </button>
+</div>
+
+<!-- Layout -->
+<div class="layout">
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="nav-item active" onclick="showTab('contacts')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      Contacts
+      <span class="nav-badge" id="badge-pending">0</span>
+    </div>
+    <div class="nav-item" onclick="showTab('template')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      Template
+    </div>
+    <div class="nav-item" onclick="showTab('queue')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      Send Queue
+    </div>
+    <div class="nav-item" onclick="showTab('logs')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      Logs
+      <span class="nav-badge green" id="badge-logs">0</span>
+    </div>
+  </nav>
+
+  <!-- Main content -->
+  <main class="main">
+
+    <!-- Stats (always visible) -->
+    <div class="stats" id="stats-row"></div>
+
+    <!-- Contacts tab -->
+    <div class="tab-panel active" id="tab-contacts">
+      <div class="card">
+        <div class="card-header">
+          <h2>Contacts</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn sm" onclick="openImport()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 16 12 12 8 16"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.39 18.39A5 5 0 0018 9h-1.26A8 8 0 103 16.3"/></svg>
+              Import CSV
+            </button>
+            <button class="btn sm" onclick="openSheets()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+              Google Sheets
+            </button>
+            <button class="btn sm primary" onclick="openAdd()">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Add Contact
+            </button>
+          </div>
+        </div>
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Name</th><th>Number</th><th>Status</th><th>Preview</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="contacts-tbody">
+              <tr><td colspan="6" style="text-align:center;color:var(--text3);padding:30px">No contacts yet. Add one above.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Template tab -->
+    <div class="tab-panel" id="tab-template">
+      <div class="card">
+        <div class="card-header"><h2>Message template</h2></div>
+        <div class="card-body" style="display:flex;flex-direction:column;gap:16px">
+          <div>
+            <label style="font-size:13px;color:var(--text2);display:block;margin-bottom:6px">
+              Use <code style="background:var(--surface2);padding:1px 6px;border-radius:4px;font-size:12px">{name}</code> to personalize each message
+            </label>
+            <textarea id="tmpl-input" oninput="onTemplateChange(this.value)"></textarea>
+            <div style="display:flex;gap:6px;margin-top:8px;align-items:center">
+              <span style="font-size:12px;color:var(--text3)">Insert variable:</span>
+              <span class="chip" onclick="insertVar('{name}')">&#123;name&#125;</span>
+            </div>
+          </div>
+          <button class="btn primary" style="align-self:flex-start" onclick="saveTemplate()">Save template</button>
+          <div>
+            <div style="font-size:13px;font-weight:500;margin-bottom:10px">Live preview</div>
+            <div class="wa-preview">
+              <div class="bubble">
+                <div id="preview-text">...</div>
+                <div class="bubble-time">Now ✓✓</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Queue tab -->
+    <div class="tab-panel" id="tab-queue">
+      <div class="card">
+        <div class="card-header">
+          <h2>Send queue</h2>
+          <div style="display:flex;gap:8px">
+            <button class="btn danger sm" id="stop-btn" onclick="stopSend()" style="display:none">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+              Stop
+            </button>
+            <button class="btn primary sm" id="send-btn" onclick="startSend()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              Send all pending
+            </button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text2);margin-bottom:6px">
+            <span id="send-label">Ready</span>
+            <span id="send-fraction">0 / 0</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+          <div style="margin-top:20px" id="queue-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logs tab -->
+    <div class="tab-panel" id="tab-logs">
+      <div class="card">
+        <div class="card-header">
+          <h2>Activity logs</h2>
+          <button class="btn sm danger" onclick="clearLogs()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            Clear
+          </button>
+        </div>
+        <div class="card-body" style="max-height:450px;overflow-y:auto" id="logs-panel">
+          <div style="text-align:center;color:var(--text3);padding:30px;font-size:13px">No activity yet</div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Add Contact Modal -->
+<div class="overlay" id="add-modal">
+  <div class="modal">
+    <h3>Add contact</h3>
+    <div class="field">
+      <label>Full name</label>
+      <input id="m-name" placeholder="Priya Sharma" />
+    </div>
+    <div class="field">
+      <label>Phone number (with country code, no +)</label>
+      <input id="m-num" placeholder="919876543210" type="tel" />
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('add-modal')">Cancel</button>
+      <button class="btn primary" onclick="addContact()">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- CSV Import Modal -->
+<div class="overlay" id="import-modal">
+  <div class="modal" style="width:480px">
+    <h3>Import contacts from CSV</h3>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Paste CSV rows below. Format: <code style="background:var(--surface2);padding:1px 5px;border-radius:4px">Name,Number</code> (one per line, no header)</p>
+    <textarea class="import-area" id="csv-input" placeholder="Priya Sharma,919876543210&#10;Rahul Mehta,918765432109&#10;Anjali Gupta,917654321098"></textarea>
+    <div class="modal-btns" style="margin-top:12px">
+      <button class="btn" onclick="closeModal('import-modal')">Cancel</button>
+      <button class="btn primary" onclick="importCSV()">Import</button>
+    </div>
+  </div>
+</div>
+
+<!-- Google Sheets Modal -->
+<div class="overlay" id="sheets-modal">
+  <div class="modal">
+    <h3>Import from Google Sheets</h3>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">Requires <code style="font-size:12px;background:var(--surface2);padding:1px 5px;border-radius:4px">credentials.json</code> in the bot folder.</p>
+    <div class="field">
+      <label>Spreadsheet name</label>
+      <input id="sheet-name" value="WhatsApp Bot" />
+    </div>
+    <div class="field">
+      <label>Worksheet name</label>
+      <input id="sheet-ws" value="Data" />
+    </div>
+    <div class="modal-btns">
+      <button class="btn" onclick="closeModal('sheets-modal')">Cancel</button>
+      <button class="btn primary" onclick="importSheets()">Import</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '';  // same origin
+let contacts = [];
+let template = '';
+let pollTimer = null;
+
+// ── Fetch helpers ─────────────────────────────────────────────────────────────
+async function api(path, method = 'GET', body = null) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(API + path, opts);
+  return r.json();
+}
+
+// ── Bootstrap ─────────────────────────────────────────────────────────────────
+async function init() {
+  await Promise.all([loadContacts(), loadTemplate(), pollStatus()]);
+  setInterval(pollStatus, 2500);
+  setInterval(loadLogs, 3000);
+}
+
+async function loadContacts() {
+  contacts = await api('/api/contacts');
+  renderContacts();
+  renderStats();
+  renderQueue();
+}
+
+async function loadTemplate() {
+  const d = await api('/api/template');
+  template = d.template;
+  document.getElementById('tmpl-input').value = template;
+  updatePreview();
+}
+
+async function pollStatus() {
+  const s = await api('/api/send/status');
+  const br = await api('/api/browser/status');
+
+  // browser indicator
+  const dot = document.getElementById('browser-dot');
+  const lbl = document.getElementById('browser-label');
+  if (br.ready) {
+    dot.classList.add('on');
+    lbl.textContent = 'Browser ready';
+  } else {
+    dot.classList.remove('on');
+    lbl.textContent = 'Start browser';
+  }
+
+  // progress
+  const pct = s.total ? Math.round((s.progress / s.total) * 100) : 0;
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('send-fraction').textContent = `${s.progress} / ${s.total}`;
+  document.getElementById('send-label').textContent = s.running
+    ? `Sending to ${s.current}…`
+    : (s.progress && s.progress === s.total ? 'Done!' : 'Ready');
+
+  document.getElementById('send-btn').style.display = s.running ? 'none' : '';
+  document.getElementById('stop-btn').style.display = s.running ? '' : 'none';
+
+  if (!s.running) await loadContacts();
+}
+
+async function loadLogs() {
+  const logs = await api('/api/logs');
+  const panel = document.getElementById('logs-panel');
+  document.getElementById('badge-logs').textContent = logs.length;
+  if (!logs.length) {
+    panel.innerHTML = '<div style="text-align:center;color:var(--text3);padding:30px;font-size:13px">No activity yet</div>';
+    return;
+  }
+  panel.innerHTML = logs.map(l => `
+    <div class="log">
+      <span class="log-time">${l.time}</span>
+      <span class="log-dot ${l.level}"></span>
+      <span class="log-msg">${esc(l.msg)}</span>
+    </div>`).join('');
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderStats() {
+  const sent = contacts.filter(c => c.status === 'sent').length;
+  const failed = contacts.filter(c => c.status === 'failed').length;
+  const pending = contacts.filter(c => c.status === 'pending').length;
+  document.getElementById('badge-pending').textContent = pending;
+  document.getElementById('stats-row').innerHTML = `
+    <div class="stat"><div class="lbl">Total contacts</div><div class="val">${contacts.length}</div></div>
+    <div class="stat"><div class="lbl">Sent</div><div class="val green">${sent}</div></div>
+    <div class="stat"><div class="lbl">Pending</div><div class="val amber">${pending}</div></div>
+    <div class="stat"><div class="lbl">Failed</div><div class="val red">${failed}</div></div>`;
+}
+
+function renderContacts() {
+  const tb = document.getElementById('contacts-tbody');
+  if (!contacts.length) {
+    tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:30px">No contacts yet.</td></tr>';
+    return;
+  }
+  tb.innerHTML = contacts.map((c, i) => `
+    <tr>
+      <td style="color:var(--text3)">${i+1}</td>
+      <td style="font-weight:500">${esc(c.name)}</td>
+      <td style="font-family:\'DM Mono\',monospace;font-size:12px">+${esc(c.number)}</td>
+      <td><span class="badge ${c.status}">${c.status}</span></td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--text2)">${esc(template.replace('{name}', c.name))}</td>
+      <td style="white-space:nowrap">
+        ${c.status !== 'sent' ? `<button class="btn icon sm" title="Reset" onclick="resetContact(${c.id})"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 102.13-9.36L1 10"/></svg></button>` : ''}
+        <button class="btn icon sm danger" title="Delete" onclick="deleteContact(${c.id})" style="margin-left:4px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg></button>
+      </td>
+    </tr>`).join('');
+}
+
+function renderQueue() {
+  const pending = contacts.filter(c => c.status === 'pending');
+  const el = document.getElementById('queue-list');
+  if (!pending.length) {
+    el.innerHTML = '<div style="text-align:center;color:var(--text3);font-size:13px;padding:16px">No pending contacts</div>';
+    return;
+  }
+  el.innerHTML = `<table><thead><tr><th>Name</th><th>Number</th><th>Preview</th></tr></thead><tbody>
+    ${pending.map(c => `<tr>
+      <td style="font-weight:500">${esc(c.name)}</td>
+      <td style="font-family:\'DM Mono\',monospace;font-size:12px">+${esc(c.number)}</td>
+      <td style="font-size:12px;color:var(--text2);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(template.replace('{name}', c.name))}</td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+// ── Actions ───────────────────────────────────────────────────────────────────
+function showTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'logs') loadLogs();
+  if (name === 'queue') renderQueue();
+}
+
+async function startBrowser() {
+  const d = await api('/api/browser/status');
+  if (d.ready) { alert('Browser is already connected!'); return; }
+  await api('/api/browser/start', 'POST');
+  alert('Chrome is launching. Scan the WhatsApp QR code in the browser window, then come back here.');
+}
+
+async function startSend() {
+  const r = await api('/api/send/start', 'POST');
+  if (r.error) { alert(r.error); return; }
+}
+
+async function stopSend() {
+  await api('/api/send/stop', 'POST');
+}
+
+async function deleteContact(id) {
+  await api('/api/contacts/' + id, 'DELETE');
+  await loadContacts();
+}
+
+async function resetContact(id) {
+  await api('/api/contacts/' + id + '/reset', 'POST');
+  await loadContacts();
+}
+
+async function clearLogs() {
+  await api('/api/logs', 'DELETE');
+  loadLogs();
+}
+
+// Template
+function onTemplateChange(val) {
+  template = val;
+  updatePreview();
+}
+function updatePreview() {
+  const first = contacts[0];
+  const name = first ? first.name : 'Priya';
+  document.getElementById('preview-text').textContent = template.replace('{name}', name);
+}
+async function saveTemplate() {
+  await api('/api/template', 'POST', { template });
+  renderContacts();
+  renderQueue();
+  alert('Template saved!');
+}
+function insertVar(v) {
+  const ta = document.getElementById('tmpl-input');
+  const s = ta.selectionStart, e = ta.selectionEnd;
+  template = template.slice(0, s) + v + template.slice(e);
+  ta.value = template;
+  updatePreview();
+}
+
+// Modals
+function openAdd() { document.getElementById('add-modal').classList.add('open'); }
+function openImport() { document.getElementById('import-modal').classList.add('open'); }
+function openSheets() { document.getElementById('sheets-modal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function addContact() {
+  const name = document.getElementById('m-name').value.trim();
+  const number = document.getElementById('m-num').value.trim().replace(/\D/g, '');
+  if (!name || !number) { alert('Please fill in both fields.'); return; }
+  await api('/api/contacts', 'POST', { name, number });
+  document.getElementById('m-name').value = '';
+  document.getElementById('m-num').value = '';
+  closeModal('add-modal');
+  await loadContacts();
+}
+
+async function importCSV() {
+  const raw = document.getElementById('csv-input').value.trim();
+  if (!raw) return;
+  const rows = raw.split('\n').map(line => {
+    const parts = line.split(',');
+    return { name: (parts[0] || '').trim(), number: (parts[1] || '').trim().replace(/\D/g,'') };
+  }).filter(r => r.name && r.number);
+  if (!rows.length) { alert('No valid rows found. Format: Name,Number'); return; }
+  const r = await api('/api/contacts/bulk', 'POST', rows);
+  alert(`Imported ${r.added} contacts`);
+  document.getElementById('csv-input').value = '';
+  closeModal('import-modal');
+  await loadContacts();
+}
+
+async function importSheets() {
+  const sheet_name = document.getElementById('sheet-name').value.trim();
+  const worksheet = document.getElementById('sheet-ws').value.trim();
+  const r = await api('/api/contacts/import-sheets', 'POST', { sheet_name, worksheet });
+  if (r.ok) {
+    alert(`Imported ${r.count} contacts from Google Sheets`);
+    closeModal('sheets-modal');
+    await loadContacts();
+  } else {
+    alert('Failed. Make sure credentials.json is in the bot folder and the sheet exists.');
+  }
+}
+
+// Close modals on overlay click
+document.querySelectorAll('.overlay').forEach(o => {
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('open'); });
+});
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+init();
+</script>
+</body>
+</html>
