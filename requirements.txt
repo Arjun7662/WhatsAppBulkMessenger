@@ -1,0 +1,6 @@
+flask
+flask-cors
+selenium
+webdriver-manager
+gspread
+oauth2client
